@@ -30,15 +30,18 @@ YCBCR_VALID_LUT = _build_ycbcr_valid_lut()
 
 def native_forensic_channels(rgb_native: Image.Image, size_wh: tuple[int, int]) -> Tensor:
     """Extract native-resolution YCbCr gamut & saturation observability before resizing."""
-    arr = np.asarray(rgb_native, dtype=np.uint8)
-    inv_u8 = (~YCBCR_VALID_LUT[arr[..., 0], arr[..., 1], arr[..., 2]]).astype(np.uint8) * 255
-    unc_u8 = (((arr > 0).all(axis=-1) & (arr < 255).all(axis=-1)).astype(np.uint8)) * 255
+    arr = np.asarray(rgb_native)
+    inv_u8 = (~YCBCR_VALID_LUT[arr[..., 0], arr[..., 1], arr[..., 2]]).view(np.uint8) * 255
+    unc_u8 = ((arr[..., 0] > 0) & (arr[..., 0] < 255) & (arr[..., 1] > 0) & (arr[..., 1] < 255) & (arr[..., 2] > 0) & (arr[..., 2] < 255)).view(np.uint8) * 255
+    del arr
     inv_box = np.asarray(
         Image.fromarray(inv_u8).resize(size_wh, Image.Resampling.BOX), dtype=np.float32
     ) / 255.0
+    del inv_u8
     unc_box = np.asarray(
         Image.fromarray(unc_u8).resize(size_wh, Image.Resampling.BOX), dtype=np.float32
     ) / 255.0
+    del unc_u8
     inv_rate = np.where(unc_box > 0.05, np.clip(inv_box / np.maximum(unc_box, 0.05), 0.0, 1.0), 0.0)
     return torch.from_numpy(np.stack((inv_box, inv_rate, unc_box), axis=0))
 
@@ -123,10 +126,13 @@ def read_records(root: Path, split: str) -> list[Record]:
 
 
 def split_records(
-    records: list[Record], validation_fraction: float, seed: int
+    records: list[Record], validation_fraction: float, seed: int, fold: int = 0
 ) -> tuple[list[Record], list[Record]]:
     if not 0 < validation_fraction < 1:
         raise ValueError("Validation fraction must be between zero and one.")
+    num_folds = max(2, round(1.0 / validation_fraction))
+    if not 0 <= fold < num_folds:
+        raise ValueError(f"Fold index must be in [0, {num_folds - 1}].")
     bins: dict[int, list[Record]] = {}
     for record in records:
         bucket = sum(record.fraction >= edge for edge in (0.01, 0.05, 0.2, 0.5))
@@ -137,8 +143,10 @@ def split_records(
         group = bins[bucket].copy()
         rng.shuffle(group)
         count = round(len(group) * validation_fraction)
-        validation.extend(group[:count])
-        train.extend(group[count:])
+        start = min(fold * count, max(0, len(group) - count))
+        end = start + count
+        validation.extend(group[start:end])
+        train.extend(group[:start] + group[end:])
     if not train or not validation:
         raise ValueError("Split produced an empty training or validation set.")
     return train, validation
@@ -149,7 +157,7 @@ class SegmentationDataset(Dataset[dict[str, Tensor]]):
         self, records: list[Record], image_size: int, augment: bool, seed: int,
         augmentation: str = "light",
     ) -> None:
-        if augmentation not in ("none", "geometry", "light"):
+        if augmentation not in ("none", "geometry", "light", "strong"):
             raise ValueError(f"Unknown augmentation policy: {augmentation}")
         self.records = records
         self.image_size = image_size
@@ -163,6 +171,7 @@ class SegmentationDataset(Dataset[dict[str, Tensor]]):
 
     def __getitem__(self, index: int) -> dict[str, Tensor]:
         record = self.records[index]
+        rng = random.Random(self.seed + self.epoch * len(self) + index)
         scale = self.image_size / max(record.height, record.width)
         h = max(1, round(record.height * scale))
         w = max(1, round(record.width * scale))
@@ -172,10 +181,9 @@ class SegmentationDataset(Dataset[dict[str, Tensor]]):
             rgb_native = source.convert("RGB")
             forensic_hw = native_forensic_channels(rgb_native, (w, h))
             rgb = rgb_native.resize((w, h), Image.Resampling.BILINEAR)
-        rng = random.Random(self.seed + self.epoch * len(self) + index)
-        if self.augment and self.augmentation == "light" and rng.random() < 0.5:
+        if self.augment and self.augmentation in ("light", "strong") and rng.random() < 0.5:
             for enhancer in (ImageEnhance.Brightness, ImageEnhance.Contrast, ImageEnhance.Color):
-                rgb = enhancer(rgb).enhance(rng.uniform(0.9, 1.1))
+                rgb = enhancer(rgb).enhance(rng.uniform(0.88, 1.12))
         pixels = torch.from_numpy(np.array(rgb, dtype=np.float32)).permute(2, 0, 1) / 255.0
         image = torch.tensor(PIXEL_MEAN).reshape(3, 1, 1).div(255.0)
         image = image.expand(3, self.image_size, self.image_size).clone()
@@ -185,15 +193,17 @@ class SegmentationDataset(Dataset[dict[str, Tensor]]):
         target = torch.zeros(1, self.image_size, self.image_size)
         valid = torch.zeros_like(target)
         valid[:, :h, :w] = 1
-        mask = Image.fromarray(decode_rle(record.annotation, record.height, record.width))
-        mask = mask.resize((w, h), Image.Resampling.NEAREST)
-        target[:, :h, :w] = torch.from_numpy(np.array(mask, dtype=np.float32))
+        mask_u8 = decode_rle(record.annotation, record.height, record.width)
+        mask_u8 *= 255
+        mask = Image.fromarray(mask_u8).resize((w, h), Image.Resampling.BOX)
+        del mask_u8
+        target[:, :h, :w] = torch.from_numpy(np.asarray(mask, dtype=np.float32)) / 255.0
         if self.augment and self.augmentation != "none":
             if rng.random() < 0.5:
                 image, forensic, target, valid = (
                     tensor.flip(-1) for tensor in (image, forensic, target, valid)
                 )
-            if rng.random() < 0.2:
+            if rng.random() < (0.25 if self.augmentation == "strong" else 0.2):
                 image, forensic, target, valid = (
                     tensor.flip(-2) for tensor in (image, forensic, target, valid)
                 )

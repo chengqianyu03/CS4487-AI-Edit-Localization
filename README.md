@@ -1,9 +1,264 @@
 # AI-edited image localization
 
-Two baselines share the same data loading, validation and checkpoint pipeline:
-U-Net with a pretrained ResNet18/34 encoder, and promptless SAM with Q/V LoRA.
-Use the existing Python 3.11 installation with PyTorch, torchvision,
-`segment_anything`, NumPy and Pillow. No new environment or packages are needed.
+## Winning public model: 0.97403
+
+Group 29 reports **0.97403, first on the public leaderboard at the time of
+submission**. This is not a hidden-test result. The submission was
+`native_multiscale_expert_v1_web.csv` (SHA-256:
+`379be828e7c54ba369d8e01a5ab5db4fd22f29b725904b4bc4c0c3aa1e29bfae`).
+It improved on the team's previous public 0.96868 by 0.00535.
+
+| Deployed module | Parameters | Role |
+| --- | ---: | --- |
+| DINOv2-S/14 ADN | 23,065,544 | Predict a coarse mask at 672 and 784 pixels with flip averaging; rank-8 LoRA on `qkv` and `proj`. |
+| Native boundary MLP | 1,249 | Apply a learned correction to the DINO prior after EdgeSnap and hole closure. |
+| Course-trained DetectiveSAM, SAM2.1 Hiera Base+ | 74,296,326 | Supply an automatic second mask probability from original, blur and noise streams; no clicks or SAM LoRA. |
+| Three fusion MLPs | 48,675 | Combine the DINO prior, SAM probability and native colour evidence within a five-pixel contour band. |
+| Native contour CNN | 25,225 | Use neighbouring pixels to refine scores within that same band. |
+| Two native multiscale encoder-decoders | 356,484 | Independently learn fine boundaries from original RGB, gamut occupancy and local colour residuals. |
+| **Total** | **97,793,503** | **6,623,635 parameters trained across the separate course fitting stages, not in one end-to-end run.** |
+
+The last two experts read original pixels, not a resized copy: resampling can
+erase the colour signatures that help distinguish an edit. Each expert is
+evaluated normally and horizontally flipped. Their averaged logits are
+combined with the frozen 0.96868 model at strength 1.25 within 16 native
+pixels of its predicted contour. Outside this band, its mask is unchanged.
+Multiple scales, image flips and EMA inference do not add model parameters.
+
+Training used 4,096 unique images across both experts, 3,584 per expert,
+at 12 native patches per image. Each ran 20 epochs and 33,600 EMA updates.
+Small-area images were oversampled. Another 256 training images, disjoint
+from both experts and all three earlier boundary-head fits, selected the
+single fusion strength (1.25) before evaluation. No public or validation
+image was used to fit the new experts or select their strength. The shared
+500-image holdout has been reused across experiments and is not a blind test.
+
+| Fixed 500-image comparison | 0.96868 model | With native experts |
+| --- | ---: | ---: |
+| Mean per-image IoU | 0.982166 | 0.988453 |
+| Mean per-image recall | 0.989682 | 0.993436 |
+
+Paired IoU gain: +0.006288 (bootstrap 95% interval [+0.005746, +0.006859]);
+497 wins, 3 losses. The 125 smallest edited areas gained +0.011365 on average.
+These are local results, not a predicted hidden score. In a clean copy of the
+release with the network, original project and training reports blocked,
+two renamed public images reproduced their submitted RLEs exactly. A fixed
+sample of 24 held-out images (area-stratified, seed 97403) tested transport
+separately: original mean IoU was 0.988816; lossless RGB PNG gave identical
+masks on all 24. JPEG re-encoding at quality 90 with 4:2:0 chroma subsampling
+gave mean IoU 0.000000 on the same 24. This is a stress test, not a score on
+the TA's images. Preserve original decoded pixels; changing an already
+recompressed JPEG to PNG will not restore lost evidence. The full 500-image
+comparison is in `runs/native_multiscale_expert_v1/report.json`.
+
+All six course-trained checkpoints are included in this repository as ordinary
+Git files. No LFS, competition images or training cache are needed for
+inference. The two generic base weights (DINOv2-S/14 and SAM2.1 Hiera Base+)
+and upstream architecture code are obtained from their original publishers.
+On a new machine with Python 3.11 and a BF16-capable NVIDIA GPU, run from
+the cloned project root in PowerShell:
+
+```powershell
+py -3.11 .\setup_detective_sam.py --checkpoint base-only
+$py = '.\.venv-detectivesam\Scripts\python.exe'
+& $py .\setup_detective_sam.py --prepare-winner
+& $py .\setup_detective_sam.py --verify-winner
+& $py .\native_multiscale_expert.py predict --images 'D:\TA\images' --output .\submissions\expert_hidden.csv
+```
+
+Only setup needs internet. With an existing environment containing torch,
+torchvision, SAM2, Hydra, OpenCV, SciPy and the image dependencies, start at
+`--prepare-winner` with that interpreter. `--verify-winner` is strictly
+offline, checks all six trained files, both base weights and the DINO source,
+and fails on any mismatch. The public submission used torch 2.11.0+cu128
+and torchvision 0.26.0+cu128; other GPU/software combinations need not give
+bit-identical boundary decisions. Supply unmodified images with unique
+filename stems; the exporter writes native-size 1-based column-major RLE and
+refuses to overwrite an existing CSV.
+
+For reproducing expert training, supply the original course training data
+separately. The required split IDs and paired reference metrics are included,
+not the images or masks. `fit --member 0` and `fit --member 1` resume at epoch
+boundaries, `calibrate` locks the strength, and `trial` runs the comparison.
+They use `runs/native_multiscale_expert_v1_retrain` (or `--run-dir <folder>`)
+and cannot overwrite the published directory. The crop cache is about 3 GiB.
+
+## Native contour model (public 0.96868)
+
+The DINO/SAM2 submission `submissions/deadline_dino_sam2_native_f3_ema_web.csv`
+scored **0.96737** on the public leaderboard. The team reports that its
+successor `submissions/native_contour_context_v1_web.csv` scored **0.96868**.
+That model is the frozen parent of the 0.97403 system above.
+
+`native_contour_context.py` freezes that entire model. A 25,225-parameter
+convolutional head reads its continuous scores and native image evidence and
+can change pixels only within the original fusion band. It was fitted on 512
+training images (no overlap with prior boundary-head fits or the 500-image
+validation set). On the reused 500-image holdout, per-image mean IoU went from
+0.981630 to 0.982166 (paired gain +0.000536, bootstrap 95% interval
+[+0.000180, +0.001013]); recall rose from 0.989472 to 0.989682. Both validation
+subsets had positive mean IoU gains, but the 251-image interval includes zero.
+These results are not an estimate of a guaranteed public or hidden score.
+
+For hidden images, keep all four parent checkpoints and backbone assets listed
+below, plus `runs/native_contour_context_v1/context.pt`. From the project root:
+
+```powershell
+$py = 'C:\Users\m1522\AppData\Local\Programs\Python\Python311\python.exe'
+& $py .\native_contour_context.py predict --images 'D:\TA\images' --output .\submissions\contour_hidden.csv
+```
+
+No retraining, labels, reference images, or manual prompts are needed. Two
+renamed public images reproduced their exported RLEs with the competition
+dataset directory inaccessible during prediction. The full paired results
+are in `runs/native_contour_context_v1/report.json`.
+
+## Deadline submission: native DINO/SAM2 fusion
+
+`deadline_sam_hybrid.py` keeps the validated DINOv2-S/14 rank-8 LoRA EMA
+model (672/784, flip, native EdgeSnap and hole closure) and its 320-image
+boundary head. Inside a five-native-pixel band on either side of its predicted
+contour, three residual heads combine native colour and forensic evidence, the
+incumbent probability, and the separately course-trained DetectiveSAM Hiera
+Base+ probability. Outside the band the incumbent mask is unchanged.
+
+The heads (not the backbones) use three image-level area-stratified folds of
+480 training IDs and EMA. Neither backbone saw the 500 validation IDs in
+training. Those IDs have been used for earlier model selection, not a fresh
+blind test. One frozen pass supplies features to all three heads. The report
+compares against the actual incumbent, and against neutralizing the SAM feature
+at inference (a sensitivity check, not a retrained no-SAM model). The fixed
+release gate requires mean paired IoU gain >= 0.0005, positive lower paired
+bootstrap bound, positive gain in both validation subsets and after dropping
+the five biggest gains, and mean recall loss no worse than 0.0003.
+
+Use the same system Python + BF16 CUDA environment as the DINO and course SAM
+runs. From the competition project root, **with the existing completed trial**:
+
+```powershell
+$py = 'C:\Users\m1522\AppData\Local\Programs\Python\Python311\python.exe'
+& $py .\deadline_sam_hybrid.py predict --images 'D:\TA\images' --output .\submissions\deadline_hidden.csv
+```
+
+For a manifest-based set use `--data <root>` instead. Preserve the locally
+cached DINOv2 source and ViT-S backbone, SAM2 package and official architecture
+plus generic weights in `checkpoints/DetectiveSAM`, and these trained files:
+
+```text
+runs/adn_dinov2_s_s784_aug-light_r8_ema/best.pt
+runs/small_boundary_trial_v1/head.pt
+runs/detective_sam_cityu_decoder/best.pt
+runs/deadline_sam_native_v1/fusion.pt
+```
+
+The first three files are hash-checked on export. No DINO or SAM training,
+validation JSON, train masks, hand prompts or per-ID configuration are needed
+for prediction. It writes a new `ID,Predicted` CSV in column-major order and
+refuses to overwrite. For a clean rerun with the source training data and prior
+validation artifacts present, `trial --smoke` exercises each branch without
+saving; `trial --export-if-better` fits once and exports only if the gate passes.
+An existing completed trial is not overwritten. Keep the official public SAM
+checkpoint setup and these course-trained SAM weights separate.
+
+## Train our own DetectiveSAM on the course masks
+
+`train_detective_sam.py` builds the published architecture with the generic
+SAM2.1 Hiera Base+ checkpoint. Both task adapters start randomly initialized;
+no official forgery detector, DINO predictions, original unedited image, or
+ground-truth prompts are used. The image encoder and SAM prompt encoder are
+frozen. The adapter-only recipe trains 967,925 parameters. `--tune-decoder`
+also tunes the pretrained SAM mask decoder at a lower LR (5,183,034 trainable
+parameters in total). The upstream positional encoding is computed live so its
+projection can learn; we do not use the inference-only detached cache.
+
+From the project directory, the following PowerShell commands train the decoder
+variant. The setup command is for a new machine (Python 3.11 and compatible
+CUDA GPU); `base-only` downloads no task-specific detector. An environment with
+working torch, torchvision, SAM2, Hydra, OpenCV and the downloaded base can
+also run the training script directly.
+
+```powershell
+py -3.11 .\setup_detective_sam.py --checkpoint base-only
+$py = '.\.venv-detectivesam\Scripts\python.exe'
+& $py .\train_detective_sam.py train --tune-decoder --epochs 12
+```
+
+Use `--smoke` without `--epochs` for a separate 4-train/2-val, one-epoch check.
+To resume after interruption, repeat the original train command with `--resume`;
+the latest completed epoch is restored, including AdamW. Even an interruption
+during the first epoch can restart from its initial state. Use a fresh run
+directory for changed options. `--tune-decoder` and the adapter-only default
+have separate output directories. Neither replaces an existing best submission.
+
+The production-sized run uses the existing disjoint 4,500/500 course split.
+Each input is a 512-square RGB image with blur and Gaussian noise streams. BCE
+and soft Dice use BOX-resized coverage targets and matched horizontal flips.
+One image per forward, four per optimizer update; BF16 on CUDA, AdamW,
+cosine LR (adapters `3e-4`, optional decoder `2e-5`). We select the best
+epoch by **mean per-image IoU at native resolution**, not training loss. These
+are our course-specific training choices, not the authors' unpublished recipe.
+
+```powershell
+$best = '.\runs\detective_sam_cityu_decoder\best.pt'
+& $py .\train_detective_sam.py validate --weights $best
+& $py .\train_detective_sam.py predict --weights $best --output .\submissions\detective_cityu_web.csv
+& $py .\train_detective_sam.py predict --weights $best --images 'D:\TA\images' --output .\submissions\detective_cityu_hidden.csv
+```
+
+`validate` pairs the best checkpoint with the archived v1 incumbent on the
+same 500 IDs. `predict` requires only our trained weights, the fixed generic
+SAM2 base, architecture code and test images. No validation files, labels,
+per-image overrides or network access are needed. Verify the course policy on
+generic pretrained backbones before submission.
+
+## Official DetectiveSAM inference
+
+This is an independent, pretrained alternative to the DINO pipeline. The
+[author release](https://github.com/Gertlek/DetectiveSAM/tree/2ca86f12f6bab76ed693ddf105f7baa23f10b991)
+is inference-only. Setup downloads matching inference source, configs, one demo,
+the chosen detector and SAM2.1 Hiera Base+ from an [immutable snapshot](https://huggingface.co/Gertlek/DetectiveSAM/tree/a90e147e985ef8f532d3b38d9319e494275201a9).
+It verifies SHA-256 on both weight files (621 MB total), installs CUDA 12.4
+PyTorch wheels and pinned Meta SAM2 into `.venv-detectivesam`, and leaves the
+existing environment alone. Setup needs internet, Python 3.11 and several GB
+of free disk space; the commands after setup work offline. Use a compatible
+NVIDIA driver for GPU inference, or pass `--device cpu` to validate/predict.
+
+PowerShell, from the competition project root:
+
+```powershell
+py -3.11 .\setup_detective_sam.py
+$py = '.\.venv-detectivesam\Scripts\python.exe'
+& $py .\detective_sam.py verify
+& $py .\detective_sam.py validate --limit 2
+& $py .\detective_sam.py validate
+& $py .\detective_sam.py predict --output .\submissions\detective_sam_sota_web.csv
+```
+
+`verify` runs the author's CPU demo test with its original paired demo inputs
+(SOTA Flux reference IoU 0.8703024869, F1 0.9306542583). It is distinct from
+the competition path. For both validation and competition prediction the same
+competition image is supplied as source and target, with no mask, point, box,
+TTA or DINO postprocessing. The official checkpoint sets the 512-square image
+transform and perturbations. To meet the competition output contract, we resize
+its floating probability map bilinearly to the native dimensions, then apply
+the official strict `> 0.5` threshold and encode 1-based, column-major RLE.
+
+Full validation writes `runs/detective_sam_sota/holdout500.json`: native
+per-image IoU/recall and paired differences against the archived 320-image v1
+head on the same 500 development IDs (reference mIoU 0.9807769663). Limited
+validation only prints unless `--output` is supplied. Prediction does not
+read the archive or the training data. By default, it follows `test.csv` order.
+For the TA's flat directory of new images (filename stems are IDs):
+
+```powershell
+& $py .\detective_sam.py predict --images 'D:\TA\images' --output .\submissions\detective_sam_hidden.csv
+```
+
+Alternatively pass `--data 'D:\TA\dataset'` for the same manifest layout as
+the public set. Export writes a new `ID,Predicted` CSV and refuses to overwrite.
+To use the author's original baseline instead of the SOTA variant, pass
+`--checkpoint detective_sam` to setup and to each command. Confirm that external
+task-specific weights are permitted before using either variant for grading.
 
 ## Workspace layout
 

@@ -1,4 +1,5 @@
 .venv/
+.venv-detectivesam/
 __pycache__/
 *.py[cod]
 dataset/

@@ -45,4 +45,36 @@ def build_model(
             pretrained=pretrained,
             gradient_checkpointing=gradient_checkpointing,
         )
+    if architecture in ("adn_pro_s", "adn_pro_b"):
+        from .adn import ADNDinoPro
+
+        backbone = "dinov2_vits14_reg" if architecture == "adn_pro_s" else "dinov2_vitb14_reg"
+        return ADNDinoPro(
+            image_size=image_size,
+            rank=rank,
+            backbone=backbone,
+            pretrained=pretrained,
+            gradient_checkpointing=gradient_checkpointing,
+        )
+    if architecture in ("adn_clean_b", "adn_clean_l"):
+        from .adn import ADNDinoCleanScale
+
+        backbone = "dinov2_vitb14_reg" if architecture == "adn_clean_b" else "dinov2_vitl14_reg"
+        return ADNDinoCleanScale(
+            image_size=image_size,
+            rank=rank,
+            backbone=backbone,
+            pretrained=pretrained,
+            gradient_checkpointing=gradient_checkpointing,
+        )
+    if architecture in ("convnext_b", "convnext_t"):
+        from .convnext import ConvNeXtForensicPyramid
+
+        variant = "base" if architecture == "convnext_b" else "tiny"
+        return ConvNeXtForensicPyramid(
+            image_size=image_size,
+            variant=variant,
+            pretrained=pretrained,
+            gradient_checkpointing=gradient_checkpointing,
+        )
     raise ValueError(f"Unsupported architecture: {architecture}")
