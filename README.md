@@ -59,6 +59,46 @@ Use `--batch-size 1` for the initial SAM configuration.
 Augmentation and EMA are hypotheses, not guaranteed improvements. Use the same
 split with `--augmentation none --no-ema` for a plain comparison.
 
+## ADN with DINOv3 Small
+
+Select `--model adn_dinov3_s` to train the ADN decoder and forensic fusion with
+DINOv3 ViT-S/16 and attention LoRA. The default input is 448×448 and any
+custom size must be a multiple of 16. Install `timm==1.0.26` alongside the
+project's PyTorch dependencies. The model loads the
+[timm LVD-1689M weights](https://huggingface.co/timm/vit_small_patch16_dinov3.lvd1689m).
+For offline use, save the model's `model.safetensors` as
+`checkpoints/backbones/dinov3_vits16_lvd1689m.safetensors`. Use the same pretrained
+backbone weights for training, resume, and prediction.
+
+```bash
+python run.py train --model adn_dinov3_s --val-fraction 0 --epochs 3
+```
+
+`--val-fraction 0` trains on every labeled image. These runs save `last.pt`
+after each epoch. Prediction uses a fixed threshold of 0.5 unless you pass
+`--threshold`. With a positive validation fraction, the trainer also saves
+`best.pt` and selects a threshold on validation data.
+
+Select `--model adn_dinov3_splus` to use DINOv3 ViT-S+/16 with the same ADN
+decoder. The S+ model uses the
+[timm S+ LVD-1689M weights](https://huggingface.co/timm/vit_small_plus_patch16_dinov3.lvd1689m).
+For offline use, save its `model.safetensors` as
+`checkpoints/backbones/dinov3_vits16plus_lvd1689m.safetensors`.
+
+For rank-16 attention and SwiGLU LoRA with a 10% validation split:
+
+```bash
+python run.py train --model adn_dinov3_splus --image-size 784 --rank 16 --lora-alpha 32 --lora-ffn --val-fraction 0.1 --epochs 20
+```
+
+The LoRA rank and alpha apply to both sets of projections. The trainer saves
+the epoch with the highest validation mIoU to `best.pt`.
+
+Select `--model adn_dinov3_b` for DINOv3 ViT-B/16 with attention LoRA.
+For offline use, save the
+[timm Base LVD-1689M weights](https://huggingface.co/timm/vit_base_patch16_dinov3.lvd1689m)
+as `checkpoints/backbones/dinov3_vitb16_lvd1689m.safetensors`.
+
 ## Dataset caveats
 
 Local `dataset/README.txt` and `dataset/manifest.json` specify **column-major,

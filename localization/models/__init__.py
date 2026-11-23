@@ -14,6 +14,8 @@ def build_model(
     rank: int = 8,
     prompt_tokens: int = 8,
     gradient_checkpointing: bool = True,
+    lora_alpha: float = 16.0,
+    lora_ffn: bool = False,
 ) -> SegmentationModel:
     if architecture == "unet":
         if checkpoint_path is not None:
@@ -36,7 +38,13 @@ def build_model(
             pretrained=pretrained,
             gradient_checkpointing=gradient_checkpointing,
         )
-    if architecture == "adn_small":
+    forensic_backbones = {
+        "adn_small": None,
+        "adn_dinov3_small": "small",
+        "adn_dinov3_small_plus": "small_plus",
+        "adn_dinov3_base": "base",
+    }
+    if architecture in forensic_backbones:
         from .adn import ADNDinoSmall
 
         return ADNDinoSmall(
@@ -44,5 +52,9 @@ def build_model(
             rank=rank,
             pretrained=pretrained,
             gradient_checkpointing=gradient_checkpointing,
+            dinov3_variant=forensic_backbones[architecture],
+            lora_alpha=lora_alpha,
+            lora_ffn=lora_ffn,
+            weights_dir=weights_dir,
         )
     raise ValueError(f"Unsupported architecture: {architecture}")

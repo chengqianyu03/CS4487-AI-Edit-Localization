@@ -29,6 +29,13 @@ from .ema import ModelEMA
 from .models import build_model
 from .models.base import SegmentationModel
 
+ADN_FORENSIC_MODELS = {
+    "adn_dinov2_s": "adn_small",
+    "adn_dinov3_s": "adn_dinov3_small",
+    "adn_dinov3_splus": "adn_dinov3_small_plus",
+    "adn_dinov3_b": "adn_dinov3_base",
+}
+
 THRESHOLDS = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)
 
 
@@ -103,7 +110,9 @@ def training_step(
     return loss.item()
 
 
-def original_probabilities(logits: Tensor, resized_hw: Tensor, record: Record) -> Tensor:
+def original_probabilities(
+    logits: Tensor, resized_hw: Tensor, record: Record, *, fill_holes: bool = True,
+) -> Tensor:
     if not torch.isfinite(logits).all().item():
         raise FloatingPointError(f"Non-finite prediction for {record.image_id}.")
     h, w = map(int, resized_hw)
@@ -111,7 +120,7 @@ def original_probabilities(logits: Tensor, resized_hw: Tensor, record: Record) -
         logits[:, :, :h, :w].float(), size=(record.height, record.width),
         mode="bilinear", align_corners=False,
     ).sigmoid()[0, 0]
-    if record.path.is_file():
+    if fill_holes and record.path.is_file():
         with Image.open(record.path) as source:
             arr = np.asarray(source.convert("RGB"), dtype=np.uint8)
         inv = ~YCBCR_VALID_LUT[arr[..., 0], arr[..., 1], arr[..., 2]]
@@ -187,11 +196,17 @@ def model_config(args: argparse.Namespace) -> dict:
             "architecture": "adn", "image_size": args.image_size,
             "rank": args.rank, "gradient_checkpointing": not args.no_checkpointing,
         }
-    if args.model == "adn_dinov2_s":
-        return {
-            "architecture": "adn_small", "image_size": args.image_size,
+    if args.model in ADN_FORENSIC_MODELS:
+        config = {
+            "architecture": ADN_FORENSIC_MODELS[args.model],
+            "image_size": args.image_size,
             "rank": args.rank, "gradient_checkpointing": not args.no_checkpointing,
         }
+        if args.lora_alpha is not None:
+            config["lora_alpha"] = args.lora_alpha
+        if args.lora_ffn:
+            config["lora_ffn"] = True
+        return config
     return {
         "architecture": "sam", "model_type": args.model,
         "image_size": args.image_size, "rank": args.rank,
@@ -206,7 +221,7 @@ def save_checkpoint(path: Path, payload: dict) -> None:
 
 
 def train(
-    model: SegmentationModel, train_set: SegmentationDataset, val_set: SegmentationDataset,
+    model: SegmentationModel, train_set: SegmentationDataset, val_set: SegmentationDataset | None,
     args: argparse.Namespace, device: torch.device,
 ) -> None:
     output = args.output
@@ -220,7 +235,7 @@ def train(
     scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda" and args.amp == "fp16")
     ema = None if args.no_ema else ModelEMA(model, args.ema_decay)
     train_ids = [record.image_id for record in train_set.records]
-    val_ids = [record.image_id for record in val_set.records]
+    val_ids = [record.image_id for record in val_set.records] if val_set is not None else []
     run_config = {
         **model_config(args), "seed": args.seed, "validation_fraction": args.val_fraction,
         "batch_size": args.batch_size, "lr": args.lr, "amp": args.amp,
@@ -249,7 +264,10 @@ def train(
     with (output / "config.json").open("w", encoding="utf-8") as stream:
         json.dump({**run_config, "epochs": args.epochs}, stream, indent=2)
     selection_metric = "score" if args.recall_weight is not None else "miou"
-    print(f"Checkpoint/threshold selection: {selection_metric}; validation uses original image sizes.", flush=True)
+    if val_set is None:
+        print("Training on all labeled images with no validation. Saving last.pt with threshold 0.5.", flush=True)
+    else:
+        print(f"Checkpoint/threshold selection: {selection_metric}; validation uses original image sizes.", flush=True)
     for epoch in range(start_epoch, args.epochs):
         train_set.epoch = epoch
         model.train()
@@ -273,14 +291,21 @@ def train(
                 )
         synchronize(device)
         train_seconds = time.perf_counter() - started
-        validation_started = time.perf_counter()
-        with ema.apply(model) if ema is not None else nullcontext():
-            metrics = evaluate(model, val_set, args, device)
-        synchronize(device)
-        validation_seconds = time.perf_counter() - validation_started
-        best = max(metrics, key=lambda row: row[selection_metric])
-        improved = best[selection_metric] > best_score
-        best_score = max(best_score, best[selection_metric])
+        metrics = []
+        best = None
+        improved = False
+        threshold = 0.5
+        validation_seconds = 0.0
+        if val_set is not None:
+            validation_started = time.perf_counter()
+            with ema.apply(model) if ema is not None else nullcontext():
+                metrics = evaluate(model, val_set, args, device)
+            synchronize(device)
+            validation_seconds = time.perf_counter() - validation_started
+            best = max(metrics, key=lambda row: row[selection_metric])
+            threshold = best["threshold"]
+            improved = best[selection_metric] > best_score
+            best_score = max(best_score, best[selection_metric])
         summary = {
             "epoch": epoch + 1, "train_loss": loss_sum / seen, "best_threshold": best,
             "threshold_metrics": metrics, "train_seconds": train_seconds,
@@ -292,7 +317,7 @@ def train(
         payload = {
             "epoch": epoch + 1, "model": model.trainable_state(), "config": model_config(args),
             "run_config": run_config, "optimizer": optimizer.state_dict(), "scaler": scaler.state_dict(),
-            "best_score": best_score, "threshold": best["threshold"],
+            "best_score": best_score, "threshold": threshold,
             "sam_checkpoint": str(args.checkpoint.resolve()) if args.checkpoint else None,
             "ema": ema.state_dict() if ema is not None else None,
             "eval_ema": ema is not None, "torch_rng": torch.get_rng_state(),
@@ -378,7 +403,8 @@ def predict(args: argparse.Namespace, device: torch.device) -> None:
         checkpoint_path = Path(saved["sam_checkpoint"])
     model = build_model(
         checkpoint_path=checkpoint_path,
-        pretrained=saved["config"].get("architecture") in ("adn", "adn_small"),
+        pretrained=saved["config"].get("architecture") in ("adn", *ADN_FORENSIC_MODELS.values()),
+        weights_dir=getattr(args, "pretrained_dir", Path("checkpoints") / "backbones"),
         **saved["config"],
     ).to(device).eval()
     model.load_trainable_state(saved["ema"]["shadow"] if saved["eval_ema"] else saved["model"])
@@ -390,7 +416,10 @@ def predict(args: argparse.Namespace, device: torch.device) -> None:
         record = records[int(batch["index"][0])]
         with autocast_context(device, args.amp):
             logits = forward_model(model, batch, device)
-        probability = original_probabilities(logits, batch["resized_hw"][0], record)
+        probability = original_probabilities(
+            logits, batch["resized_hw"][0], record,
+            fill_holes=not getattr(args, "no_hole_filling", False),
+        )
         mask = (probability >= threshold).to(torch.uint8).cpu().numpy()
         encoded = encode_rle(mask, args.rle_order)
         if args.submission_format == "web":
@@ -429,20 +458,34 @@ def parse_args() -> argparse.Namespace:
             sub.add_argument("--rle-order", choices=("column", "row"), required=True)
             sub.add_argument("--submission-format", choices=("web", "template"), required=True)
             sub.add_argument("--threshold", type=float)
+            sub.add_argument(
+                "--no-hole-filling", action="store_true",
+                help="Skip enclosed-region filling before applying the mask threshold.",
+            )
         else:
             sub.add_argument(
                 "--model",
                 choices=(
-                    "unet_resnet18", "unet_resnet34", "adn_dinov2", "adn_dinov2_s",
+                    "unet_resnet18", "unet_resnet34", "adn_dinov2", *ADN_FORENSIC_MODELS,
                     "vit_b", "vit_l", "vit_h",
                 ),
                 default="unet_resnet18",
             )
             sub.add_argument("--image-size", type=int, default=None)
             sub.add_argument("--rank", type=int, default=8)
+            sub.add_argument(
+                "--lora-alpha", type=float, help="ADN LoRA alpha for the forensic-fusion models (default: 16).",
+            )
+            sub.add_argument(
+                "--lora-ffn", action="store_true",
+                help="Also adapt all SwiGLU projections in DINOv3 S+.",
+            )
             sub.add_argument("--prompt-tokens", type=int, default=8)
             sub.add_argument("--no-checkpointing", action="store_true")
-            sub.add_argument("--val-fraction", type=float, default=0.1)
+            sub.add_argument(
+                "--val-fraction", type=float, default=0.1,
+                help="Fraction of labeled data held out for validation. For train, 0 uses all images.",
+            )
             sub.add_argument("--lr", type=float)
             sub.add_argument("--augmentation", choices=("none", "geometry", "light"), default="light")
             sub.add_argument("--no-ema", action="store_true")
@@ -463,34 +506,49 @@ def parse_args() -> argparse.Namespace:
                 sub.add_argument("--report", type=Path)
     args = parser.parse_args()
     is_unet = args.command != "predict" and args.model.startswith("unet_")
-    is_adn_small = args.command != "predict" and args.model == "adn_dinov2_s"
-    is_adn = args.command != "predict" and args.model in ("adn_dinov2", "adn_dinov2_s")
+    is_adn_forensic = args.command != "predict" and args.model in ADN_FORENSIC_MODELS
+    is_adn = is_adn_forensic or (args.command != "predict" and args.model == "adn_dinov2")
     is_sam = args.command != "predict" and not (is_unet or is_adn)
     if args.command != "predict" and args.image_size is None:
         args.image_size = 448 if is_adn else 512
     if args.batch_size is None:
-        args.batch_size = 8 if (is_unet or is_adn_small) else (4 if is_adn else 1)
+        use_small_batch = is_adn and args.model in ("adn_dinov2", "adn_dinov3_b")
+        args.batch_size = 4 if use_small_batch else (8 if is_unet or is_adn_forensic else 1)
     if args.workers < 0 or args.batch_size < 1:
         parser.error("Workers must be nonnegative and batch size must be positive.")
     if args.command != "predict":
         if args.lr is None:
             args.lr = 3e-4 if (is_unet or is_adn) else 1e-4
+        if args.lora_alpha is not None and (
+            not is_adn_forensic or not math.isfinite(args.lora_alpha) or args.lora_alpha <= 0
+        ):
+            parser.error("--lora-alpha requires an ADN forensic-fusion model and a positive, finite value.")
+        if args.lora_ffn and args.model != "adn_dinov3_splus":
+            parser.error("--lora-ffn requires --model adn_dinov3_splus.")
         if args.command == "train" and args.output is None:
             suffix = f"{args.model}_s{args.image_size}_aug-{args.augmentation}"
             if is_adn:
                 suffix += f"_r{args.rank}"
+                if args.lora_alpha is not None:
+                    suffix += f"_alpha{args.lora_alpha:g}"
+                if args.lora_ffn:
+                    suffix += "_ffn"
             elif is_sam:
                 suffix += f"_r{args.rank}_p{args.prompt_tokens}"
             suffix += "_raw" if args.no_ema else "_ema"
             args.output = Path("runs") / suffix
         if not 0 < args.ema_decay < 1:
             parser.error("EMA decay must be in (0, 1).")
-        if not math.isfinite(args.lr) or args.lr <= 0 or not 0 < args.val_fraction < 1:
-            parser.error("Learning rate must be positive; validation fraction must be in (0, 1).")
+        if not math.isfinite(args.lr) or args.lr <= 0:
+            parser.error("Learning rate must be positive and finite.")
+        if not 0 <= args.val_fraction < 1 or (args.command == "benchmark" and args.val_fraction == 0):
+            parser.error("Validation fraction must be in [0, 1) for train and (0, 1) for benchmark.")
+        if args.val_fraction == 0 and args.recall_weight is not None:
+            parser.error("--recall-weight requires a validation split.")
         if args.recall_weight is not None and not 0 <= args.recall_weight <= 1:
             parser.error("Recall weight must be in [0, 1].")
         if (is_unet or is_adn) and args.checkpoint is not None:
-            parser.error("U-Net and ADN-DINOv2 do not use a SAM --checkpoint.")
+            parser.error("U-Net and ADN do not use a SAM --checkpoint.")
         if args.command == "train" and (
             (is_sam and args.checkpoint is None) or args.epochs < 1
         ):
@@ -519,16 +577,17 @@ def main() -> None:
         predict(args, device)
         return
     records = read_records(args.data, "train")
-    training, validation = split_records(records, args.val_fraction, args.seed)
+    training, validation = (
+        split_records(records, args.val_fraction, args.seed)
+        if args.val_fraction else (records, [])
+    )
     train_set = SegmentationDataset(
         training, args.image_size, True, args.seed, augmentation=args.augmentation
     )
-    val_set = SegmentationDataset(validation, args.image_size, False, args.seed)
-    print(
-        f"Training={len(train_set)}, validation={len(val_set)}. "
-        "Split is stratified by edited area; original-image group metadata is unavailable.",
-        flush=True,
-    )
+    val_set = SegmentationDataset(validation, args.image_size, False, args.seed) if validation else None
+    print(f"Training={len(training)}, validation={len(validation)}.", flush=True)
+    if validation:
+        print("Split is stratified by edited area; original-image group metadata is unavailable.", flush=True)
     if args.command == "benchmark" and args.random_init:
         print("RANDOM INITIALIZATION: execution timing only; NOT a trained baseline.", flush=True)
     model = build_model(
@@ -541,6 +600,7 @@ def main() -> None:
     trainable = sum(parameter.numel() for parameter in model.parameters() if parameter.requires_grad)
     print(f"Parameters: {total:,} total, {trainable:,} trainable.", flush=True)
     if args.command == "benchmark":
+        assert val_set is not None
         benchmark(model, train_set, val_set, args, device)
     else:
         train(model, train_set, val_set, args, device)

@@ -235,7 +235,7 @@ class ADNDinoLoRA(SegmentationModel):
 
 
 class ADNDinoSmall(SegmentationModel):
-    """Lightweight ADN + DINOv2-Small (ViT-S/14, 22M) + Native Forensic Fusion."""
+    """ADN with a ViT backbone and native forensic fusion."""
 
     accepts_forensic = True
 
@@ -246,22 +246,60 @@ class ADNDinoSmall(SegmentationModel):
         pretrained: bool = True,
         gradient_checkpointing: bool = False,
         taps: tuple[int, ...] = (2, 5, 8, 11),
+        *,
+        dinov3_variant: str | None = None,
+        lora_alpha: float = 16.0,
+        lora_ffn: bool = False,
+        weights_dir: Path = Path("checkpoints") / "backbones",
     ) -> None:
         super().__init__()
-        if image_size < 14 or image_size % 14:
-            raise ValueError("ADN DINOv2-Small image_size must be a positive multiple of 14.")
+        if lora_ffn and dinov3_variant != "small_plus":
+            raise ValueError("Feed-forward LoRA requires the DINOv3 Small Plus backbone.")
+        self.dinov3 = dinov3_variant is not None
+        patch_size = 16 if self.dinov3 else 14
+        if image_size < patch_size or image_size % patch_size:
+            raise ValueError(f"ADN image_size must be a positive multiple of {patch_size}.")
         self.image_size = image_size
         self.rank = rank
         self.gradient_checkpointing = gradient_checkpointing
         self.taps = tuple(taps)
 
-        self.vit = load_dinov2("dinov2_vits14", pretrained=pretrained)
-        self.vit.requires_grad_(False)
-        for blk in self.vit.blocks:
-            blk.attn.qkv = LoRALinear(blk.attn.qkv, rank=rank)
-            blk.attn.proj = LoRALinear(blk.attn.proj, rank=rank)
+        if self.dinov3:
+            import timm
 
-        dim = self.vit.embed_dim  # 384
+            model_name, weights_name = {
+                "small": ("vit_small_patch16_dinov3.lvd1689m", "dinov3_vits16_lvd1689m.safetensors"),
+                "small_plus": (
+                    "vit_small_plus_patch16_dinov3.lvd1689m",
+                    "dinov3_vits16plus_lvd1689m.safetensors",
+                ),
+                "base": (
+                    "vit_base_patch16_dinov3.lvd1689m",
+                    "dinov3_vitb16_lvd1689m.safetensors",
+                ),
+            }[dinov3_variant]
+            weights = weights_dir / weights_name
+            overlay = {"file": str(weights)} if weights.is_file() else None
+            self.vit = timm.create_model(
+                model_name,
+                pretrained=pretrained,
+                pretrained_cfg_overlay=overlay,
+                img_size=image_size,
+                num_classes=0,
+            )
+            self.vit.set_grad_checkpointing(gradient_checkpointing)
+        else:
+            self.vit = load_dinov2("dinov2_vits14", pretrained=pretrained)
+        self.vit.requires_grad_(False)
+        for block in self.vit.blocks:
+            block.attn.qkv = LoRALinear(block.attn.qkv, rank=rank, alpha=lora_alpha)
+            block.attn.proj = LoRALinear(block.attn.proj, rank=rank, alpha=lora_alpha)
+            if lora_ffn:
+                for name in ("fc1_g", "fc1_x", "fc2"):
+                    linear = getattr(block.mlp, name)
+                    setattr(block.mlp, name, LoRALinear(linear, rank=rank, alpha=lora_alpha))
+
+        dim = self.vit.embed_dim
         self.reduce = nn.Conv2d(dim * len(self.taps), 256, 1)
         self.shc = SHC(dim, num_prototypes=12)
         self.srm = SRMFilter()
@@ -301,6 +339,12 @@ class ADNDinoSmall(SegmentationModel):
         return x * (1.0 + torch.tanh(a)) + b
 
     def _forward_vit_taps(self, x: Tensor) -> tuple[list[Tensor], Tensor]:
+        if self.dinov3:
+            features = self.vit.forward_intermediates(
+                x, indices=self.taps, norm=True, intermediates_only=True,
+            )
+            return features, F.normalize(features[-1], dim=1)
+
         b, _, h, w = x.shape
         gh, gw = h // 14, w // 14
         tokens = self.vit.prepare_tokens_with_masks(x, None)
