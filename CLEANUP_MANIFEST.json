@@ -1,0 +1,630 @@
+{
+  "selected_model": "native_parent_residual_wide_r32_v4",
+  "base_commit": "4518ce6553a365b9283ece077d79d0e1af657e05",
+  "removed": [
+    {
+      "path": "CS4487_course_project_trainingset_webp.zip",
+      "bytes": 15257326911
+    },
+    {
+      "path": "__pycache__",
+      "bytes": 509432
+    },
+    {
+      "path": "checkpoints/backbones",
+      "bytes": 543692160
+    },
+    {
+      "path": "checkpoints/dinov3-source",
+      "bytes": 32217074
+    },
+    {
+      "path": "parent_residual_expert.py",
+      "bytes": 24461
+    },
+    {
+      "path": "runs/adn_dinov3_b_benchmark_b8.log",
+      "bytes": 1320
+    },
+    {
+      "path": "runs/adn_dinov3_b_s784_r16_alpha32_attn_val500_ep12",
+      "bytes": 67451880
+    },
+    {
+      "path": "runs/adn_dinov3_b_s784_r16_alpha32_attn_val500_ep12.log",
+      "bytes": 21994
+    },
+    {
+      "path": "runs/adn_dinov3_b_setup_check.log",
+      "bytes": 82
+    },
+    {
+      "path": "runs/adn_dinov3_b_tests.log",
+      "bytes": 3403
+    },
+    {
+      "path": "runs/adn_dinov3_b_weights.log",
+      "bytes": 16
+    },
+    {
+      "path": "runs/adn_dinov3_s_all5000",
+      "bytes": 16502086
+    },
+    {
+      "path": "runs/adn_dinov3_s_all5000.log",
+      "bytes": 3044
+    },
+    {
+      "path": "runs/adn_dinov3_s_all5000_predict.log",
+      "bytes": 291
+    },
+    {
+      "path": "runs/adn_dinov3_s_all5000_submission_check.log",
+      "bytes": 264
+    },
+    {
+      "path": "runs/adn_dinov3_s_final_check.log",
+      "bytes": 142
+    },
+    {
+      "path": "runs/adn_dinov3_s_s1024_r16_alpha32_attn_all5000_ep20",
+      "bytes": 20045219
+    },
+    {
+      "path": "runs/adn_dinov3_s_s1024_r16_alpha32_attn_all5000_ep20.log",
+      "bytes": 19716
+    },
+    {
+      "path": "runs/adn_dinov3_s_s1024_r16_alpha32_attn_val500_ep20",
+      "bytes": 40446721
+    },
+    {
+      "path": "runs/adn_dinov3_s_s1024_r16_alpha32_attn_val500_ep20.log",
+      "bytes": 36583
+    },
+    {
+      "path": "runs/adn_dinov3_s_s784_all5000_ep12",
+      "bytes": 16504022
+    },
+    {
+      "path": "runs/adn_dinov3_s_s784_all5000_ep12.log",
+      "bytes": 11849
+    },
+    {
+      "path": "runs/adn_dinov3_s_s784_all5000_ep12_predict.log",
+      "bytes": 299
+    },
+    {
+      "path": "runs/adn_dinov3_s_s784_all5000_ep12_submission_check.log",
+      "bytes": 282
+    },
+    {
+      "path": "runs/adn_dinov3_s_s784_all5000_ep12_thr035_check.log",
+      "bytes": 154
+    },
+    {
+      "path": "runs/adn_dinov3_s_s784_all5000_ep12_thr035_predict.log",
+      "bytes": 300
+    },
+    {
+      "path": "runs/adn_dinov3_s_smoke.log",
+      "bytes": 985
+    },
+    {
+      "path": "runs/adn_dinov3_s_test_setup.log",
+      "bytes": 571
+    },
+    {
+      "path": "runs/adn_dinov3_s_tests.log",
+      "bytes": 3402
+    },
+    {
+      "path": "runs/adn_dinov3_splus_r16_best_csv_check.log",
+      "bytes": 135
+    },
+    {
+      "path": "runs/adn_dinov3_splus_s784_all5000_ep15",
+      "bytes": 16504674
+    },
+    {
+      "path": "runs/adn_dinov3_splus_s784_all5000_ep15.log",
+      "bytes": 15104
+    },
+    {
+      "path": "runs/adn_dinov3_splus_s784_all5000_ep15_check.log",
+      "bytes": 0
+    },
+    {
+      "path": "runs/adn_dinov3_splus_s784_r16_alpha32_ffn_best_predict.log",
+      "bytes": 316
+    },
+    {
+      "path": "runs/adn_dinov3_splus_s784_r16_alpha32_ffn_val500_ep10_rerun",
+      "bytes": 75511160
+    },
+    {
+      "path": "runs/adn_dinov3_splus_s784_r16_alpha32_ffn_val500_ep10_rerun.log",
+      "bytes": 18661
+    },
+    {
+      "path": "runs/adn_dinov3_splus_s784_r16_alpha32_ffn_val500_ep20",
+      "bytes": 75520483
+    },
+    {
+      "path": "runs/adn_dinov3_splus_s784_r16_alpha32_ffn_val500_ep20.log",
+      "bytes": 36577
+    },
+    {
+      "path": "runs/adn_dinov3_splus_tests.log",
+      "bytes": 3400
+    },
+    {
+      "path": "runs/adn_dinov3_splus_weights.log",
+      "bytes": 16
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/calibration.json",
+      "bytes": 2839
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/check_parent.py",
+      "bytes": 584
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/check_resume.py",
+      "bytes": 831
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/compare.py",
+      "bytes": 1368
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/comparison.json",
+      "bytes": 118739
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/comparison_summary.log",
+      "bytes": 1022
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/evaluate_v1.py",
+      "bytes": 881
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/evaluation.log",
+      "bytes": 81110
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/exit_code",
+      "bytes": 2
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/experts.pt",
+      "bytes": 1502054
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/finished_at",
+      "bytes": 26
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/implementation.patch",
+      "bytes": 20204
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/member0.log",
+      "bytes": 1115
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/member0_ema.pt",
+      "bytes": 751682
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/member0_last.pt",
+      "bytes": 3019242
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/member1.log",
+      "bytes": 1115
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/member1_ema.pt",
+      "bytes": 751682
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/member1_last.pt",
+      "bytes": 3019242
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/published_v1_evaluation.log",
+      "bytes": 51988
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/published_v1_same_runtime.json",
+      "bytes": 130901
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/report.json",
+      "bytes": 131746
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/run.log",
+      "bytes": 3486
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/run.sh",
+      "bytes": 1113
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/started_at",
+      "bytes": 26
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/test_csv_validation.json",
+      "bytes": 398
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/test_csv_validation.log",
+      "bytes": 399
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/test_parallel.log",
+      "bytes": 727
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/test_parallel.py",
+      "bytes": 2921
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/test_prediction.log",
+      "bytes": 5698
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/test_prediction_exit_code",
+      "bytes": 1
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/test_shard0.csv",
+      "bytes": 3630298
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/test_shard0.log",
+      "bytes": 21930
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/test_shard1.csv",
+      "bytes": 3302161
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/test_shard1.log",
+      "bytes": 22026
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/test_shards",
+      "bytes": 40080
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/test_shards.json",
+      "bytes": 8147
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/training_history.csv",
+      "bytes": 922
+    },
+    {
+      "path": "runs/native_multiscale_expert_boundary_v2/validate_test_csv.py",
+      "bytes": 1496
+    },
+    {
+      "path": "runs/native_parent_residual_v3/base_git_revision.txt",
+      "bytes": 41
+    },
+    {
+      "path": "runs/native_parent_residual_v3/cache0.log",
+      "bytes": 54373
+    },
+    {
+      "path": "runs/native_parent_residual_v3/cache1.log",
+      "bytes": 99625
+    },
+    {
+      "path": "runs/native_parent_residual_v3/cache2.log",
+      "bytes": 98765
+    },
+    {
+      "path": "runs/native_parent_residual_v3/cache3.log",
+      "bytes": 97489
+    },
+    {
+      "path": "runs/native_parent_residual_v3/calibration.json",
+      "bytes": 2833
+    },
+    {
+      "path": "runs/native_parent_residual_v3/check_images",
+      "bytes": 160
+    },
+    {
+      "path": "runs/native_parent_residual_v3/check_resume.py",
+      "bytes": 891
+    },
+    {
+      "path": "runs/native_parent_residual_v3/check_single.csv",
+      "bytes": 8081
+    },
+    {
+      "path": "runs/native_parent_residual_v3/check_single.log",
+      "bytes": 968
+    },
+    {
+      "path": "runs/native_parent_residual_v3/evaluation.log",
+      "bytes": 79477
+    },
+    {
+      "path": "runs/native_parent_residual_v3/experts.pt",
+      "bytes": 1501798
+    },
+    {
+      "path": "runs/native_parent_residual_v3/export_crosscheck.json",
+      "bytes": 134
+    },
+    {
+      "path": "runs/native_parent_residual_v3/member0.log",
+      "bytes": 1086
+    },
+    {
+      "path": "runs/native_parent_residual_v3/member0_ema.pt",
+      "bytes": 751490
+    },
+    {
+      "path": "runs/native_parent_residual_v3/member0_last.pt",
+      "bytes": 3018538
+    },
+    {
+      "path": "runs/native_parent_residual_v3/member1.log",
+      "bytes": 1086
+    },
+    {
+      "path": "runs/native_parent_residual_v3/member1_ema.pt",
+      "bytes": 751490
+    },
+    {
+      "path": "runs/native_parent_residual_v3/member1_last.pt",
+      "bytes": 3018538
+    },
+    {
+      "path": "runs/native_parent_residual_v3/pipeline.log",
+      "bytes": 1941
+    },
+    {
+      "path": "runs/native_parent_residual_v3/pipeline_exit_code",
+      "bytes": 1
+    },
+    {
+      "path": "runs/native_parent_residual_v3/predict_test_parallel.py",
+      "bytes": 4140
+    },
+    {
+      "path": "runs/native_parent_residual_v3/report.json",
+      "bytes": 132574
+    },
+    {
+      "path": "runs/native_parent_residual_v3/run_pipeline.py",
+      "bytes": 2851
+    },
+    {
+      "path": "runs/native_parent_residual_v3/test_csv_validation.json",
+      "bytes": 382
+    },
+    {
+      "path": "runs/native_parent_residual_v3/test_csv_validation.log",
+      "bytes": 383
+    },
+    {
+      "path": "runs/native_parent_residual_v3/test_prediction.log",
+      "bytes": 55971
+    },
+    {
+      "path": "runs/native_parent_residual_v3/training_history.csv",
+      "bytes": 923
+    },
+    {
+      "path": "runs/native_parent_residual_v3/validate_test_csv.py",
+      "bytes": 1469
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/check_images",
+      "bytes": 160
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/check_resume.py",
+      "bytes": 967
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/check_single.csv",
+      "bytes": 8153
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/check_single.log",
+      "bytes": 977
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/evaluate_parallel.py",
+      "bytes": 3662
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/evaluation.log",
+      "bytes": 32919
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/held_rows.partial.jsonl",
+      "bytes": 87530
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/held_rows.partial.meta.json",
+      "bytes": 7403
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/member0.log",
+      "bytes": 1086
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/member1.log",
+      "bytes": 1086
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/parallel_evaluation.log",
+      "bytes": 119291
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/pipeline.log",
+      "bytes": 395
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/pipeline_exit_code",
+      "bytes": 1
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/predict_test_parallel.py",
+      "bytes": 4158
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/prepare.log",
+      "bytes": 0
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/run_pipeline.py",
+      "bytes": 1814
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/test_csv_validation.log",
+      "bytes": 392
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r32_v4/test_prediction.log",
+      "bytes": 55980
+    },
+    {
+      "path": "runs/native_parent_residual_wide_r64_v5",
+      "bytes": 4768279521
+    },
+    {
+      "path": "runs/splus_r16_ffn_smoke.log",
+      "bytes": 93
+    },
+    {
+      "path": "runs/splus_r16_ffn_tests.log",
+      "bytes": 3401
+    },
+    {
+      "path": "runs/splus_r16_split_audit.log",
+      "bytes": 141
+    },
+    {
+      "path": "runs/splus_r16_split_check.log",
+      "bytes": 15
+    },
+    {
+      "path": "submissions/adn_dinov3_b_s784_r16_alpha32_attn_best_ep12_thr050_nofill_web.csv",
+      "bytes": 9443742
+    },
+    {
+      "path": "submissions/adn_dinov3_b_s784_r16_alpha32_attn_best_ep12_thr060_web.csv",
+      "bytes": 10679335
+    },
+    {
+      "path": "submissions/adn_dinov3_s_all5000_ep3_template.csv",
+      "bytes": 10039428
+    },
+    {
+      "path": "submissions/adn_dinov3_s_s1024_r16_alpha32_attn_all5000_ep20_thr050_web.csv",
+      "bytes": 9907311
+    },
+    {
+      "path": "submissions/adn_dinov3_s_s1024_r16_alpha32_attn_best_ep20_thr050_web.csv",
+      "bytes": 10202392
+    },
+    {
+      "path": "submissions/adn_dinov3_s_s784_all5000_ep12_thr035_web.csv",
+      "bytes": 6721878
+    },
+    {
+      "path": "submissions/adn_dinov3_s_s784_all5000_ep12_thr050_web.csv",
+      "bytes": 10477612
+    },
+    {
+      "path": "submissions/adn_dinov3_splus_s784_all5000_ep15_thr035_web.csv",
+      "bytes": 6824275
+    },
+    {
+      "path": "submissions/adn_dinov3_splus_s784_r16_alpha32_ffn_best_ep20_thr060_web.csv",
+      "bytes": 9825011
+    },
+    {
+      "path": "submissions/adn_dinov3_splus_s784_r16_alpha32_ffn_ep10_thr035_web.csv",
+      "bytes": 6598013
+    },
+    {
+      "path": "submissions/adn_dinov3_splus_s784_r16_alpha32_ffn_ep10_thr060_web.csv",
+      "bytes": 11104470
+    },
+    {
+      "path": "submissions/native_multiscale_boundary_v2_ep20_strength125_web.csv",
+      "bytes": 6893231
+    },
+    {
+      "path": "submissions/native_parent_residual_v3_ep20_web.csv",
+      "bytes": 7547087
+    },
+    {
+      "path": "submissions/native_parent_residual_v3_ep20_web.csv.partial",
+      "bytes": 7547087
+    },
+    {
+      "path": "submissions/native_parent_residual_v3_ep20_web.csv.partial.json",
+      "bytes": 7108
+    },
+    {
+      "path": "submissions/native_parent_residual_wide_r32_v4_ep20_web.csv.partial",
+      "bytes": 7227703
+    },
+    {
+      "path": "submissions/native_parent_residual_wide_r32_v4_ep20_web.csv.partial.json",
+      "bytes": 7108
+    },
+    {
+      "path": "submissions/native_parent_residual_wide_r64_v5_ep20_web.csv",
+      "bytes": 7514875
+    },
+    {
+      "path": "submissions/native_parent_residual_wide_r64_v5_ep20_web.csv.partial",
+      "bytes": 7514875
+    },
+    {
+      "path": "submissions/native_parent_residual_wide_r64_v5_ep20_web.csv.partial.json",
+      "bytes": 7108
+    },
+    {
+      "path": "tests/__pycache__",
+      "bytes": 71953
+    },
+    {
+      "path": "tests/test_native_boundary_refine.py",
+      "bytes": 2520
+    },
+    {
+      "path": "tests/test_parent_residual_expert.py",
+      "bytes": 2974
+    },
+    {
+      "path": "tests/test_radius64_residual_expert.py",
+      "bytes": 4674
+    },
+    {
+      "path": "wide_parent_residual_r64_expert.py",
+      "bytes": 24088
+    }
+  ],
+  "removed_bytes": 21103557892,
+  "preserved_model_sha256": "e2639c091e0164762db1d95a035c8394c10519bafbcbf38d0ef25aa66698a5c5",
+  "preserved_training_images": 5000,
+  "preserved_test_images": 500
+}

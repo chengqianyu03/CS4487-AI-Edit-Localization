@@ -1,0 +1,12 @@
+{
+  "retained_tests_passed": 18,
+  "parent_asset_checksum_verification": "passed",
+  "split_sha256": "4a151ead674d229b84719b07d77f5291bc821bc8eaa63783c4039a10199bc9c7",
+  "post_cleanup_inference_ids": [
+    "005001",
+    "005250"
+  ],
+  "post_cleanup_predictions_match_original": true,
+  "submission_rows": 500,
+  "submission_sha256": "34b39d506d11c6e0142003447f041a93b1492eb78cf319e4ed0a4aa45f7ff07e"
+}

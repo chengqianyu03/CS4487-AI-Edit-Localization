@@ -90,7 +90,7 @@ def crop_axes(shape, top, left, height, width):
             np.arange(left, left + width).clip(0, shape[1] - 1))
 
 
-def patches(record, rng):
+def patches(record, rng, *, return_positions=False):
     truth = decode_rle(record.annotation, record.height, record.width)
     with Image.open(record.path) as source:
         if source.size != (record.width, record.height):
@@ -107,15 +107,17 @@ def patches(record, rng):
     centers = np.concatenate((choose(boundary, 8), choose(hard if len(hard) else boundary, 2),
                               choose(positive, 1), uniform[-1:]))
     result = np.empty((PATCHES, 4, SIDE, SIDE), dtype=np.uint8)
+    positions = []
     for index, (row, col) in enumerate(zip(*np.unravel_index(centers, truth.shape))):
         top, left = np.array((row, col)) - SIDE // 2 + rng.integers(-20, 21, size=2)
+        positions.append((int(top), int(left)))
         rows, cols = crop_axes(truth.shape, top, left, SIDE, SIDE)
         native = np.ix_(rows, cols)
         result[index, :3] = rgb[native].transpose(2, 0, 1)
         real_y, real_x = top + np.arange(SIDE), left + np.arange(SIDE)
         real = ((real_y >= 0) & (real_y < record.height))[:, None] & ((real_x >= 0) & (real_x < record.width))
         result[index, 3] = np.where(real, truth[native], 255)
-    return result
+    return (result, positions) if return_positions else result
 
 
 def expert_loss(output, target):
