@@ -1,0 +1,8 @@
+.venv/
+.venv-detectivesam/
+__pycache__/
+*.py[cod]
+dataset/
+checkpoints/
+runs/
+submissions/
