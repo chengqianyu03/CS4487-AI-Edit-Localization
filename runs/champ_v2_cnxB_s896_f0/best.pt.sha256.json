@@ -1,0 +1,31 @@
+{
+  "total_bytes": 180474961,
+  "sha256": "90b595227c97f32a602245cd99221b03171e831a09a6239286eb1e40ac4ebfe3",
+  "parts": [
+    {
+      "file": "best.pt.part00",
+      "bytes": 45000000,
+      "sha256": "1309445757fceae522c24d0757af5590ef3a5dae1eedef09e2413cca58df10fd"
+    },
+    {
+      "file": "best.pt.part01",
+      "bytes": 45000000,
+      "sha256": "cb2ff585150684589d6b513943d77bc36abae8c714a0ccef81bb7f44d7c8ff9e"
+    },
+    {
+      "file": "best.pt.part02",
+      "bytes": 45000000,
+      "sha256": "865e18638eb7bdd10a257db06390bc0f15a1e7a168f46317754750c0981d98f4"
+    },
+    {
+      "file": "best.pt.part03",
+      "bytes": 45000000,
+      "sha256": "61e88b49636a9e3ec44589698ba27d6fba86954af5e94662f4043f93bd801043"
+    },
+    {
+      "file": "best.pt.part04",
+      "bytes": 474961,
+      "sha256": "96d9e3d1d645049d7d08c400a140f81af94c16e8ffb549667b67e2ec678f2c51"
+    }
+  ]
+}

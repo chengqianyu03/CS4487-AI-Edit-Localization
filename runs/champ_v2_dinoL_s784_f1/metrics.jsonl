@@ -1,0 +1,3 @@
+{"epoch": 1, "train_loss": 0.1508178622404077, "train_sec": 1013.0, "composite": 0.945329, "clean_miou": 0.975187, "grok_miou": 0.972309, "jpeg90_miou": 0.737435}
+{"epoch": 2, "train_loss": 0.13657212185840387, "train_sec": 1012.8, "composite": 0.946587, "clean_miou": 0.972619, "grok_miou": 0.973302, "jpeg90_miou": 0.749511}
+{"epoch": 3, "train_loss": 0.12652085140291208, "train_sec": 1013.4, "composite": 0.94975, "clean_miou": 0.975875, "grok_miou": 0.965148, "jpeg90_miou": 0.783122}
