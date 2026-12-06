@@ -1,0 +1,11 @@
+{
+  "arch": "dino_l_reg",
+  "image_size": 896,
+  "rank": 16,
+  "fold": 0,
+  "seed": 4487,
+  "version": "v3",
+  "epochs": 3,
+  "lr": 5e-05,
+  "batch_size": 4
+}

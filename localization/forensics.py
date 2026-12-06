@@ -269,24 +269,24 @@ def apply_smart_hole_closure(
     fg = (prob.detach().cpu().numpy() >= fg_threshold)
     # Bridge tiny 3px gaps in thin bright boundaries before checking enclosed holes (fixes 005453 Peeps ring!)
     closed_fg = ndimage.binary_closing(fg, structure=np.ones((5, 5), dtype=bool))
+    inv_flat = inv.ravel().astype(np.float64)
+    obs_flat = obs.ravel().astype(np.float64)
+    max_hole_px = 0.25 * rgb.shape[0] * rgb.shape[1]
     for cand_fg, strict in ((fg, False), (closed_fg, True)):
         lbl, n_lbl = ndimage.label(~cand_fg)
         if n_lbl <= 0:
             continue
-        border = set(np.unique(np.concatenate((lbl[0, :], lbl[-1, :], lbl[:, 0], lbl[:, -1]))))
-        counts = np.bincount(lbl.ravel())
-        fill = np.zeros(n_lbl + 1, dtype=np.bool_)
-        for c in range(1, n_lbl + 1):
-            if c in border:
-                continue
-            hm = lbl == c
-            if not strict and counts[c] <= 500:
-                fill[c] = True
-            elif has_gamut and bg_est < 0.05 and inv[hm].mean() >= 0.015:
-                fill[c] = True
-            elif obs[hm].mean() < 0.30 and counts[c] <= 0.25 * rgb.shape[0] * rgb.shape[1]:
-                # Saturated pure white/black interior enclosed by predicted foreground
-                fill[c] = True
+        flat_lbl = lbl.ravel()
+        counts = np.bincount(flat_lbl, minlength=n_lbl + 1)
+        denom = np.maximum(counts, 1).astype(np.float64)
+        mean_inv = np.bincount(flat_lbl, weights=inv_flat, minlength=n_lbl + 1) / denom
+        mean_obs = np.bincount(flat_lbl, weights=obs_flat, minlength=n_lbl + 1) / denom
+        fill = ((not strict) & (counts <= 500)) | ((mean_obs < 0.30) & (counts <= max_hole_px))
+        if has_gamut and bg_est < 0.05:
+            fill = fill | (mean_inv >= 0.015)
+        fill[0] = False
+        border_ids = np.unique(np.concatenate((lbl[0, :], lbl[-1, :], lbl[:, 0], lbl[:, -1])))
+        fill[border_ids] = False
         if fill.any():
             hole_mask = torch.from_numpy(fill[lbl]).to(prob.device)
             prob = torch.where(hole_mask, prob.clamp_min(0.92), prob)

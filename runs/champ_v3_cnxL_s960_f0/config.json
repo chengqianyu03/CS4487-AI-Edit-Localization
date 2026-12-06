@@ -1,0 +1,11 @@
+{
+  "arch": "convnext_l",
+  "image_size": 960,
+  "rank": 16,
+  "fold": 0,
+  "seed": 4487,
+  "version": "v3",
+  "epochs": 3,
+  "lr": 6e-05,
+  "batch_size": 3
+}

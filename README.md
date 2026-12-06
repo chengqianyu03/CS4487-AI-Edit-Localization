@@ -1,4 +1,30 @@
-# Champion v2: 2nd-Place & 3rd-Place Models (4-Regime Calibrated Ensemble + Native Residual Refiner)
+# Champion v3 (Latest Best) & Champion v2 Models
+
+## Latest Best Model: Champion v3 (`champion_v3.py` & `test.ipynb`)
+
+- **Architecture**:
+  - **Stage-1 Heterogeneous Giant Ensemble**: `ChampionV3DinoReg` (`DINOv2-ViT-L/14-reg4` + Rank-16 Attn/MLP LoRA @ `784, 1008`) + `ChampionV3ConvNeXt` (`ConvNeXt-V2-Large` 198M FPN @ `832, 1024`) with **8-channel Physics Bayesian LLR Forensics** (`localization/forensics_v3.py`).
+  - **Stage-2 Wide Native Refiner**: `4 × WideRobustResidualExpert` (`192×192` crops, `r=28` band, `8× D4` dihedral TTA, 20 native channels) + automatic Champion v2 JPEG specialist fallback when `has_gamut=False`.
+- **500-Image Held-Out Validation (`runs/champ_v3_stage2_experts/eval500_report.json`)**:
+  - **Clean lossless WebP**: `mIoU = 0.99462`, `mRecall = 0.99699`
+  - **Smooth-Block Grok JPEG composite**: `mIoU = 0.99543`, `mRecall = 0.99622`
+- **Submission CSV**: `submissions/champ_v3_giant_4exp_web.csv`
+- **Standalone Evaluation Notebook**: `test.ipynb` (pairs with the single-file offline bundle `model.pth` for reserved hidden-test evaluation).
+- **CLI Inference**:
+  ```bash
+  CUDA_VISIBLE_DEVICES=0 python3 champion_v3.py predict \
+    --images /path/to/TA_hidden_images \
+    --stage1 \
+      runs/champ_v3_dinoL_s896_f0/best.pt:784,1008:0.54 \
+      runs/champ_v3_cnxL_s960_f0/best.pt:832,1024:0.46 \
+    --stage2-dir runs/champ_v3_stage2_experts \
+    --auto-calibrate-from runs/champ_v3_stage2_experts/eval500_report.json \
+    --output submissions/champ_v3_hidden.csv
+  ```
+
+---
+
+## Champion v2: 2nd-Place & 3rd-Place Models (4-Regime Calibrated Ensemble + Native Residual Refiner)
 
 ## Leaderboard Models Summary (本分支包含两套最优模型配置)
 

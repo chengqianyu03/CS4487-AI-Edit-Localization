@@ -1,0 +1,51 @@
+{
+  "total_bytes": 399922209,
+  "sha256": "8b641014c1394aef4d019088506be8a6ee3dbffbe22144a14e4f3a081de4379b",
+  "parts": [
+    {
+      "file": "best.pt.part00",
+      "bytes": 45000000,
+      "sha256": "8084ee1d2042dc39bf7c185c72b9aaf4d6ca320f2aa59fb7e7b839b0adb22c65"
+    },
+    {
+      "file": "best.pt.part01",
+      "bytes": 45000000,
+      "sha256": "8d705917e00ad1fdc9c2a780e0b2daf180b1da6615d3c3d5d2c3fe6385dbf741"
+    },
+    {
+      "file": "best.pt.part02",
+      "bytes": 45000000,
+      "sha256": "001f16407e9521eff5c5204fd6adf15fa4a6f867b5989d104de66a48ac4a2fbf"
+    },
+    {
+      "file": "best.pt.part03",
+      "bytes": 45000000,
+      "sha256": "1e5572186056e8adce30ce621b4dcc5afbaa4172cda0c4d7f5df3091987225f6"
+    },
+    {
+      "file": "best.pt.part04",
+      "bytes": 45000000,
+      "sha256": "17c82c969f43ccdb49f122c57ca06e836fa03060b04c8b64674b97af401f2339"
+    },
+    {
+      "file": "best.pt.part05",
+      "bytes": 45000000,
+      "sha256": "c21cfcc497622d716fe58cf5f0c981710aa54db255a4f2a990e7464ba0a5d2d4"
+    },
+    {
+      "file": "best.pt.part06",
+      "bytes": 45000000,
+      "sha256": "6f50db15e30d281a8f7e0edd0f5950c5fbe6ef6b5f60368e9b4ae2e7324a2420"
+    },
+    {
+      "file": "best.pt.part07",
+      "bytes": 45000000,
+      "sha256": "c696a1ab7dde198a3d3931b567b51d5c5a14b692ed0654c86d84af226f14da73"
+    },
+    {
+      "file": "best.pt.part08",
+      "bytes": 39922209,
+      "sha256": "c96a59e7b29c4e68ea4cb631d2d60e4829c01079d5ae67bab55d73a05cdd8ced"
+    }
+  ]
+}
